@@ -7,16 +7,14 @@ function render(){const visible=cards.filter(c=>c.category===category&&c.visible
 document.querySelectorAll('.category').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.category').forEach(x=>x.classList.toggle('active',x===b));category=b.dataset.category;render()}));
 let activeMagnifier=null;
 
-function moveMagnifier(e){
-  const wrap=e.currentTarget;
+function moveMagnifier(wrap,x,y){
   const img=wrap.querySelector('.card-image');
   if(!img||!img.src)return;
 
   const rect=wrap.getBoundingClientRect();
-  const x=Math.max(0,Math.min(e.clientX-rect.left,rect.width));
-  const y=Math.max(0,Math.min(e.clientY-rect.top,rect.height));
-
+  const size=116;
   let lens=wrap.querySelector('.card-magnifier');
+
   if(!lens){
     lens=document.createElement('div');
     lens.className='card-magnifier';
@@ -26,7 +24,9 @@ function moveMagnifier(e){
     wrap.appendChild(lens);
   }
 
-  const size=116;
+  x=Math.max(0,Math.min(x-rect.left,rect.width));
+  y=Math.max(0,Math.min(y-rect.top,rect.height));
+
   lens.style.left=Math.max(0,Math.min(x-size/2,rect.width-size))+'px';
   lens.style.top=Math.max(0,Math.min(y-size/2,rect.height-size))+'px';
 
@@ -36,15 +36,14 @@ function moveMagnifier(e){
 }
 
 $('#cards').addEventListener('pointerdown',e=>{
-  if(e.target.closest('.status'))return;
   const wrap=e.target.closest('.media-wrap');
-  if(!wrap)return;
+  if(!wrap||e.target.closest('.status'))return;
   activeMagnifier=wrap;
-  moveMagnifier({...e,currentTarget:wrap});
+  moveMagnifier(wrap,e.clientX,e.clientY);
 });
 
 $('#cards').addEventListener('pointermove',e=>{
-  if(activeMagnifier)moveMagnifier({...e,currentTarget:activeMagnifier});
+  if(activeMagnifier)moveMagnifier(activeMagnifier,e.clientX,e.clientY);
 });
 
 function stopMagnifier(){
