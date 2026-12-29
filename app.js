@@ -73,6 +73,8 @@ function enableDetailZoom(){
   let startX=0,startY=0;
 
   area.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  e.stopPropagation();
     active=true;
     startX=e.clientX;
     startY=e.clientY;
@@ -81,11 +83,12 @@ function enableDetailZoom(){
   });
 
   area.addEventListener('pointermove',e=>{
+  e.preventDefault();
+  e.stopPropagation();
     if(!active)return;
     const rect=area.getBoundingClientRect();
     img.style.transformOrigin=`${e.clientX-rect.left}px ${e.clientY-rect.top}px`;
   });
-
   const stop=()=>{
     active=false;
     img.style.transform='scale(1)';
