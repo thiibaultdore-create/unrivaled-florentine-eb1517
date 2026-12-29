@@ -91,3 +91,7 @@
   -webkit-user-drag:none;
   pointer-events:none;
 }
+.zoom-area{
+  touch-action:none;
+  overscroll-behavior:none;
+}
