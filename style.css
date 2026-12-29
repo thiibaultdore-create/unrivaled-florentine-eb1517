@@ -76,3 +76,18 @@
 .hidden{
   display:none !important;
 }
+.viewer-item,
+.viewer-item img,
+.viewer-item video,
+.zoom-area,
+.zoom-area img{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+.viewer-item img,
+.zoom-area img{
+  -webkit-user-drag:none;
+  pointer-events:none;
+}
