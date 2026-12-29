@@ -13,8 +13,11 @@ function moveMagnifier(wrap,x,y){
 
   const rect=wrap.getBoundingClientRect();
   const size=116;
-  let lens=wrap.querySelector('.card-magnifier');
+  const scale=3;
+  const lensX=Math.max(size/2,Math.min(x-rect.left,rect.width-size/2));
+  const lensY=Math.max(size/2,Math.min(y-rect.top,rect.height-size/2));
 
+  let lens=wrap.querySelector('.card-magnifier');
   if(!lens){
     lens=document.createElement('div');
     lens.className='card-magnifier';
@@ -23,6 +26,20 @@ function moveMagnifier(wrap,x,y){
     lens.appendChild(zoom);
     wrap.appendChild(lens);
   }
+
+  lens.style.left=(lensX-size/2)+'px';
+  lens.style.top=(lensY-size/2)+'px';
+
+  const zoom=lens.querySelector('img');
+  const imageRect=img.getBoundingClientRect();
+  const offsetX=rect.left+ lensX-imageRect.left;
+  const offsetY=rect.top+ lensY-imageRect.top;
+
+  zoom.style.width=(imageRect.width*scale)+'px';
+  zoom.style.height=(imageRect.height*scale)+'px';
+  zoom.style.left=(-(offsetX*scale)+size/2)+'px';
+  zoom.style.top=(-(offsetY*scale)+size/2)+'px';
+}
 
   x=Math.max(0,Math.min(x-rect.left,rect.width));
   y=Math.max(0,Math.min(y-rect.top,rect.height));
