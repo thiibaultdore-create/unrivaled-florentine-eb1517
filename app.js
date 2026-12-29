@@ -5,7 +5,63 @@ async function request(path,opts={}){const headers={...(opts.headers||{})};if(ad
 async function load(){try{const d=await request('/cards');cards=d.cards||[]}catch(e){cards=[];console.warn(e)}render()}
 function render(){const visible=cards.filter(c=>c.category===category&&c.visible&&c.status!=='sold').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));$('#category-title').textContent=category==='DP'?'Diamant & Perle / Platine':category==='AUTRE'?'Autre':'EX';$('#card-count').textContent=visible.length+' article'+(visible.length>1?'s':'');$('#cards').innerHTML=visible.map(c=>`<article class="card" data-open="${esc(c.id)}"><h3 class="card-title">${esc(c.title)}</h3><div class="media-wrap">${c.front_url?`<img class="card-image" src="${esc(c.front_url)}" alt="${esc(c.title)}" loading="lazy">`:'<div class="card-image"></div>'}<span class="status ${c.status==='reserved'?'reserved':''}">${c.status==='reserved'?'Réservée':'Disponible'}</span></div><p class="price">${money(c.price)}</p></article>`).join('');$('#empty').classList.toggle('hidden',visible.length>0)}
 document.querySelectorAll('.category').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.category').forEach(x=>x.classList.toggle('active',x===b));category=b.dataset.category;render()}));
-$('#cards').addEventListener('click',e=>{const el=e.target.closest('[data-open]');if(el)openDetail(el.dataset.open)});
+let activeMagnifier=null;
+
+function moveMagnifier(e){
+  const wrap=e.currentTarget;
+  const img=wrap.querySelector('.card-image');
+  if(!img||!img.src)return;
+
+  const rect=wrap.getBoundingClientRect();
+  const x=Math.max(0,Math.min(e.clientX-rect.left,rect.width));
+  const y=Math.max(0,Math.min(e.clientY-rect.top,rect.height));
+
+  let lens=wrap.querySelector('.card-magnifier');
+  if(!lens){
+    lens=document.createElement('div');
+    lens.className='card-magnifier';
+    const zoom=document.createElement('img');
+    zoom.src=img.src;
+    lens.appendChild(zoom);
+    wrap.appendChild(lens);
+  }
+
+  const size=116;
+  lens.style.left=Math.max(0,Math.min(x-size/2,rect.width-size))+'px';
+  lens.style.top=Math.max(0,Math.min(y-size/2,rect.height-size))+'px';
+
+  const zoom=lens.querySelector('img');
+  zoom.style.left=(size/2-x*3)+'px';
+  zoom.style.top=(size/2-y*3)+'px';
+}
+
+$('#cards').addEventListener('pointerdown',e=>{
+  if(e.target.closest('.status'))return;
+  const wrap=e.target.closest('.media-wrap');
+  if(!wrap)return;
+  activeMagnifier=wrap;
+  moveMagnifier({...e,currentTarget:wrap});
+});
+
+$('#cards').addEventListener('pointermove',e=>{
+  if(activeMagnifier)moveMagnifier({...e,currentTarget:activeMagnifier});
+});
+
+function stopMagnifier(){
+  if(activeMagnifier){
+    activeMagnifier.querySelector('.card-magnifier')?.remove();
+    activeMagnifier=null;
+  }
+}
+
+document.addEventListener('pointerup',stopMagnifier);
+document.addEventListener('pointercancel',stopMagnifier);
+
+$('#cards').addEventListener('click',e=>{
+  if(e.target.closest('.card-magnifier'))return;
+  const el=e.target.closest('[data-open]');
+  if(el)openDetail(el.dataset.open);
+});
 function openDetail(id){const c=cards.find(x=>x.id===id);if(!c)return;const media=[c.front_url,c.back_url].filter(Boolean).map(u=>`<img src="${esc(u)}" alt="${esc(c.title)}">`).join('')+(c.video_url?`<video src="${esc(c.video_url)}" controls playsinline preload="metadata"></video>`:'');const psa=c.psa_url?`<a class="psa-button" href="${esc(c.psa_url)}" target="_blank" rel="noopener noreferrer">↗ Consulter le scan PSA</a>`:'';$('#detail-content').innerHTML=`<p class="eyebrow">${c.status==='reserved'?'RÉSERVÉE':'DISPONIBLE'}</p><h2 class="detail-title">${esc(c.title)}</h2><p class="detail-price">${money(c.price)}</p><div class="detail-gallery">${media}</div>${psa}<a class="contact-button" href="https://www.instagram.com/quazahrr_/" target="_blank" rel="noopener">Me contacter sur Instagram ↗</a>`;$('#detail').classList.remove('hidden')}
 document.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',()=>x.closest('.modal').classList.add('hidden')));
 function openAdmin(){if(adminToken){loadAdmin();$('#admin').classList.remove('hidden')}else $('#admin-login').classList.remove('hidden')}
