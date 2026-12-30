@@ -36,7 +36,7 @@ function openDetail(id){
   $('#detail-content').innerHTML=`
     <p class="eyebrow">${c.status==='reserved'?'RÉSERVÉE':'DISPONIBLE'}</p><h2 class="detail-title">${esc(c.title)}</h2><p class="detail-price">${money(c.price)}</p>
     <div class="detail-viewer" id="detail-viewer"><button type="button" class="viewer-arrow viewer-prev" id="viewer-prev" aria-label="Média précédent">‹</button><div class="viewer-stage" id="viewer-stage"></div><button type="button" class="viewer-arrow viewer-next" id="viewer-next" aria-label="Média suivant">›</button></div>
-    <div class="media-thumbnails" id="media-thumbnails"></div>${psa}<a class="contact-button" href="https://www.instagram.com/quazahrr_/" target="_blank" rel="noopener">Me contacter sur Instagram ↗</a>`;
+    <div class="media-thumbnails" id="media-thumbnails"></div>${psa}`;
   const stage=$('#viewer-stage'),thumbs=$('#media-thumbnails');
   function updateZoom(){const img=stage.querySelector('img');if(img)img.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`}
   function showMedia(index){
@@ -46,14 +46,42 @@ function openDetail(id){
     stage.innerHTML=m.type==='video'?`<video src="${esc(m.url)}" controls autoplay playsinline preload="metadata"></video>`:`<div class="zoom-area" id="zoom-area"><img src="${esc(m.url)}" alt="${esc(c.title)} – ${m.label}" draggable="false"></div>`;
     thumbs.querySelectorAll('.media-thumb').forEach((t,i)=>t.classList.toggle('active',i===current));
     $('#viewer-prev').classList.toggle('hidden',media.length<2);$('#viewer-next').classList.toggle('hidden',media.length<2);
-    const area=$('#zoom-area');if(area){const img=area.querySelector('img');let pointers=new Map(),initialDistance=0,initialScale=1,lastX=0,lastY=0;
-      const distance=()=>{const pts=[...pointers.values()];return pts.length<2?0:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};
-      area.addEventListener('pointerdown',e=>{e.preventDefault();area.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){initialDistance=distance();initialScale=zoomScale}else{lastX=e.clientX;lastY=e.clientY}});
-      area.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;e.preventDefault();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const d=distance();if(initialDistance)zoomScale=Math.min(5,Math.max(1,initialScale*d/initialDistance));}else if(zoomScale>1){panX+=e.clientX-lastX;panY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY}updateZoom()});
-      const end=e=>{pointers.delete(e.pointerId);if(pointers.size===1){const pt=[...pointers.values()][0];lastX=pt.x;lastY=pt.y}};
-      area.addEventListener('pointerup',end);area.addEventListener('pointercancel',end);area.addEventListener('lostpointercapture',end);
+    const area=$('#zoom-area');if(area){
+      // iPhone: native touch events keep pinch and pan gestures separate.
+      let pinchStartDistance=0,pinchStartScale=1,lastTouchX=0,lastTouchY=0;
+      const touchDistance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+      area.addEventListener('touchstart',e=>{
+        e.preventDefault();
+        if(e.touches.length===2){pinchStartDistance=touchDistance(e.touches);pinchStartScale=zoomScale;}
+        else if(e.touches.length===1){lastTouchX=e.touches[0].clientX;lastTouchY=e.touches[0].clientY;}
+      },{passive:false});
+      area.addEventListener('touchmove',e=>{
+        if(e.touches.length===2){
+          e.preventDefault();
+          const d=touchDistance(e.touches);
+          if(pinchStartDistance>0)zoomScale=Math.min(5,Math.max(1,pinchStartScale*d/pinchStartDistance));
+          updateZoom();
+        }else if(e.touches.length===1){
+          e.preventDefault();
+          const t=e.touches[0];
+          if(zoomScale>1){panX+=t.clientX-lastTouchX;panY+=t.clientY-lastTouchY;updateZoom();}
+          lastTouchX=t.clientX;lastTouchY=t.clientY;
+        }
+      },{passive:false});
+      const finishTouch=e=>{
+        if(e.touches.length===1){lastTouchX=e.touches[0].clientX;lastTouchY=e.touches[0].clientY;pinchStartDistance=0;}
+        else if(e.touches.length===0)pinchStartDistance=0;
+      };
+      area.addEventListener('touchend',finishTouch,{passive:false});
+      area.addEventListener('touchcancel',finishTouch,{passive:false});
+      // Desktop fallback: wheel zoom and mouse drag while enlarged.
+      let mouseDown=false,lastMouseX=0,lastMouseY=0;
+      area.addEventListener('mousedown',e=>{mouseDown=true;lastMouseX=e.clientX;lastMouseY=e.clientY;});
+      window.addEventListener('mouseup',()=>{mouseDown=false;});
+      area.addEventListener('mousemove',e=>{if(!mouseDown||zoomScale<=1)return;panX+=e.clientX-lastMouseX;panY+=e.clientY-lastMouseY;lastMouseX=e.clientX;lastMouseY=e.clientY;updateZoom();});
       area.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoomScale=Math.min(5,Math.max(1,zoomScale*(e.deltaY<0?1.12:.9)));updateZoom()}},{passive:false});
     }
+
   }
   thumbs.innerHTML=media.map((m,i)=>`<button type="button" class="media-thumb ${i===0?'active':''}" data-thumb="${i}" aria-label="${m.label}">${m.type==='video'?'<span class="video-thumb">▶</span>':`<img src="${esc(m.url)}" alt="${m.label}">`}<small>${m.label}</small></button>`).join('');
   thumbs.querySelectorAll('[data-thumb]').forEach(b=>b.addEventListener('click',()=>showMedia(Number(b.dataset.thumb))));
