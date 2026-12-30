@@ -1,101 +1,64 @@
-const API='/api';let category='EX',adminToken=sessionStorage.getItem('qz_admin')||'',editingId=null,showSold=false,cards=[];
+const API='/api';let category='ALL',adminToken=sessionStorage.getItem('qz_admin')||'',editingId=null,showSold=false,cards=[];
 const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function money(v){return new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(Number(v)||0)}
 async function request(path,opts={}){const headers={...(opts.headers||{})};if(adminToken)headers['x-admin-token']=adminToken;const r=await fetch(API+path,{...opts,headers});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||'Une erreur est survenue.');return data}
 async function load(){try{const d=await request('/cards');cards=d.cards||[]}catch(e){cards=[];console.warn(e)}render()}
-function render(){const visible=cards.filter(c=>c.category===category&&c.visible&&c.status!=='sold').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));$('#category-title').textContent=category==='DP'?'Diamant & Perle / Platine':category==='AUTRE'?'Autre':'EX';$('#card-count').textContent=visible.length+' article'+(visible.length>1?'s':'');$('#cards').innerHTML=visible.map(c=>`<article class="card" data-open="${esc(c.id)}"><h3 class="card-title">${esc(c.title)}</h3><div class="media-wrap">${c.front_url?`<img class="card-image" src="${esc(c.front_url)}" alt="${esc(c.title)}" loading="lazy">`:'<div class="card-image"></div>'}<span class="status ${c.status==='reserved'?'reserved':''}">${c.status==='reserved'?'Réservée':'Disponible'}</span></div><p class="price">${money(c.price)}</p></article>`).join('');$('#empty').classList.toggle('hidden',visible.length>0)}
-document.querySelectorAll('.category').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.category').forEach(x=>x.classList.toggle('active',x===b));category=b.dataset.category;render()}));
-
-$('#cards').addEventListener('click',e=>{
-  if(e.target.closest('.card-magnifier'))return;
-  const el=e.target.closest('[data-open]');
-  if(el)openDetail(el.dataset.open);
-});
-function openDetail(id){
-  const c=cards.find(x=>x.id===id);
-  if(!c)return;
-
-  const media=[
-    c.front_url?`<div class="viewer-item" data-view="${esc(c.front_url)}" data-type="image"><img src="${esc(c.front_url)}" alt="Recto"></div>`:'',
-    c.back_url?`<div class="viewer-item" data-view="${esc(c.back_url)}" data-type="image"><img src="${esc(c.back_url)}" alt="Verso"></div>`:'',
-    c.video_url?`<div class="viewer-item" data-view="${esc(c.video_url)}" data-type="video"><video src="${esc(c.video_url)}" controls playsinline preload="metadata"></video></div>`:''
-  ].filter(Boolean).join('');
-
-  const psa=c.psa_url?`<a class="psa-button" href="${esc(c.psa_url)}" target="_blank" rel="noopener noreferrer">↗ Consulter le scan PSA</a>`:'';
-
-  $('#detail-content').innerHTML=`
-    <p class="eyebrow">${c.status==='reserved'?'RÉSERVÉE':'DISPONIBLE'}</p>
-    <h2 class="detail-title">${esc(c.title)}</h2>
-    <p class="detail-price">${money(c.price)}</p>
-    <div class="detail-gallery">${media}</div>
-    <div class="single-view hidden" id="single-view">
-      <button type="button" id="back-gallery">← Retour aux médias</button>
-      <div id="single-media"></div>
-    </div>
-    ${psa}
-    <a class="contact-button" href="https://www.instagram.com/quazahrr_/" target="_blank" rel="noopener">Me contacter sur Instagram ↗</a>`;
-
-  const gallery=$('#detail-content .detail-gallery');
-  gallery.querySelectorAll('.viewer-item').forEach(item=>{
-    item.addEventListener('click',()=>{
-      const single=$('#single-view');
-      const target=$('#single-media');
-      const url=item.dataset.view;
-
-      target.innerHTML=item.dataset.type==='video'
-        ?`<video src="${esc(url)}" controls autoplay playsinline></video>`
-        :`<div class="zoom-area"><img id="zoom-image" src="${esc(url)}" alt="${esc(c.title)}"></div>`;
-
-      gallery.classList.add('hidden');
-      single.classList.remove('hidden');
-
-      if(item.dataset.type==='image')enableDetailZoom();
-    });
-  });
-
-  $('#back-gallery').addEventListener('click',()=>{
-    const video=$('#single-media video');
-    if(video)video.pause();
-    $('#single-media').innerHTML='';
-    $('#single-view').classList.add('hidden');
-    gallery.classList.remove('hidden');
-  });
-
-  $('#detail').classList.remove('hidden');
+function render(){
+  const visible=cards.filter(c=>(category==='ALL'||c.category===category)&&c.visible&&c.status!=='sold').sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const names={ALL:'Toutes les cartes',EX:'Bloc ex','DP':'Diamant & Perle / Platine',AUTRE:'Autres blocs'};
+  $('#category-title').textContent=names[category]||'Toutes les cartes';
+  $('#card-count').textContent=visible.length+' article'+(visible.length>1?'s':'');
+  $('#cards').innerHTML=visible.map(c=>`<article class="card" data-open="${esc(c.id)}"><h3 class="card-title">${esc(c.title)}</h3><div class="media-wrap">${c.front_url?`<img class="card-image" src="${esc(c.front_url)}" alt="${esc(c.title)}" loading="lazy">`:'<div class="card-image"></div>'}<span class="status ${c.status==='reserved'?'reserved':''}">${c.status==='reserved'?'Réservée':'Disponible'}</span></div><p class="price">${money(c.price)}</p></article>`).join('');
+  $('#empty').classList.toggle('hidden',visible.length>0);
 }
-
-function enableDetailZoom(){
-  const area=document.querySelector('.zoom-area');
-  const img=$('#zoom-image');
-  if(!area||!img)return;
-
-  let active=false;
-  let startX=0,startY=0;
-
-  area.addEventListener('pointerdown',e=>{
-  e.preventDefault();
-  e.stopPropagation();
-    active=true;
-    startX=e.clientX;
-    startY=e.clientY;
-    img.style.transformOrigin=`${startX-area.getBoundingClientRect().left}px ${startY-area.getBoundingClientRect().top}px`;
-    img.style.transform='scale(3)';
-  });
-
-  area.addEventListener('pointermove',e=>{
-  e.preventDefault();
-  e.stopPropagation();
-    if(!active)return;
-    const rect=area.getBoundingClientRect();
-    img.style.transformOrigin=`${e.clientX-rect.left}px ${e.clientY-rect.top}px`;
-  });
-  const stop=()=>{
-    active=false;
-    img.style.transform='scale(1)';
-  };
-
-  area.addEventListener('pointerup',stop);
-  area.addEventListener('pointercancel',stop);
+function showHome(){
+  $('#home-categories').classList.remove('hidden');$('#catalogue-view').classList.add('hidden');
+  $('#page-title').textContent='La collection';$('#page-copy').textContent='Explore les cartes disponibles.';
+  category='ALL';window.scrollTo({top:0,behavior:'smooth'});
+}
+function showCategory(next){
+  category=next;$('#home-categories').classList.add('hidden');$('#catalogue-view').classList.remove('hidden');
+  $('#page-title').textContent=({ALL:'Toutes les cartes',EX:'Bloc ex',DP:'Diamant & Perle / Platine',AUTRE:'Autres blocs'})[next];
+  $('#page-copy').textContent='Découvre les cartes de cette sélection.';render();window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.category-tile').forEach(b=>b.addEventListener('click',()=>showCategory(b.dataset.category)));
+$('#home-logo').addEventListener('click',e=>{e.preventDefault();showHome()});
+$('#back-home').addEventListener('click',showHome);
+$('#cards').addEventListener('click',e=>{const el=e.target.closest('[data-open]');if(el)openDetail(el.dataset.open)});
+function openDetail(id){
+  const c=cards.find(x=>x.id===id);if(!c)return;
+  const media=[];
+  if(c.front_url)media.push({url:c.front_url,type:'image',label:'Recto'});
+  if(c.back_url)media.push({url:c.back_url,type:'image',label:'Verso'});
+  if(c.video_url)media.push({url:c.video_url,type:'video',label:'Vidéo'});
+  let current=0,zoomScale=1,panX=0,panY=0;
+  const psa=c.psa_url?`<a class="psa-button" href="${esc(c.psa_url)}" target="_blank" rel="noopener noreferrer">↗ Consulter le scan PSA</a>`:'';
+  $('#detail-content').innerHTML=`
+    <p class="eyebrow">${c.status==='reserved'?'RÉSERVÉE':'DISPONIBLE'}</p><h2 class="detail-title">${esc(c.title)}</h2><p class="detail-price">${money(c.price)}</p>
+    <div class="detail-viewer" id="detail-viewer"><button type="button" class="viewer-arrow viewer-prev" id="viewer-prev" aria-label="Média précédent">‹</button><div class="viewer-stage" id="viewer-stage"></div><button type="button" class="viewer-arrow viewer-next" id="viewer-next" aria-label="Média suivant">›</button></div>
+    <div class="media-thumbnails" id="media-thumbnails"></div>${psa}<a class="contact-button" href="https://www.instagram.com/quazahrr_/" target="_blank" rel="noopener">Me contacter sur Instagram ↗</a>`;
+  const stage=$('#viewer-stage'),thumbs=$('#media-thumbnails');
+  function updateZoom(){const img=stage.querySelector('img');if(img)img.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`}
+  function showMedia(index){
+    if(!media.length){stage.innerHTML='<p class="muted">Aucun média disponible.</p>';return}
+    current=(index+media.length)%media.length;zoomScale=1;panX=0;panY=0;
+    const m=media[current];
+    stage.innerHTML=m.type==='video'?`<video src="${esc(m.url)}" controls autoplay playsinline preload="metadata"></video>`:`<div class="zoom-area" id="zoom-area"><img src="${esc(m.url)}" alt="${esc(c.title)} – ${m.label}" draggable="false"></div>`;
+    thumbs.querySelectorAll('.media-thumb').forEach((t,i)=>t.classList.toggle('active',i===current));
+    $('#viewer-prev').classList.toggle('hidden',media.length<2);$('#viewer-next').classList.toggle('hidden',media.length<2);
+    const area=$('#zoom-area');if(area){const img=area.querySelector('img');let pointers=new Map(),initialDistance=0,initialScale=1,lastX=0,lastY=0;
+      const distance=()=>{const pts=[...pointers.values()];return pts.length<2?0:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};
+      area.addEventListener('pointerdown',e=>{e.preventDefault();area.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){initialDistance=distance();initialScale=zoomScale}else{lastX=e.clientX;lastY=e.clientY}});
+      area.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;e.preventDefault();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const d=distance();if(initialDistance)zoomScale=Math.min(5,Math.max(1,initialScale*d/initialDistance));}else if(zoomScale>1){panX+=e.clientX-lastX;panY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY}updateZoom()});
+      const end=e=>{pointers.delete(e.pointerId);if(pointers.size===1){const pt=[...pointers.values()][0];lastX=pt.x;lastY=pt.y}};
+      area.addEventListener('pointerup',end);area.addEventListener('pointercancel',end);area.addEventListener('lostpointercapture',end);
+      area.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoomScale=Math.min(5,Math.max(1,zoomScale*(e.deltaY<0?1.12:.9)));updateZoom()}},{passive:false});
+    }
+  }
+  thumbs.innerHTML=media.map((m,i)=>`<button type="button" class="media-thumb ${i===0?'active':''}" data-thumb="${i}" aria-label="${m.label}">${m.type==='video'?'<span class="video-thumb">▶</span>':`<img src="${esc(m.url)}" alt="${m.label}">`}<small>${m.label}</small></button>`).join('');
+  thumbs.querySelectorAll('[data-thumb]').forEach(b=>b.addEventListener('click',()=>showMedia(Number(b.dataset.thumb))));
+  $('#viewer-prev').onclick=()=>showMedia(current-1);$('#viewer-next').onclick=()=>showMedia(current+1);
+  showMedia(0);$('#detail').classList.remove('hidden');
 }
 document.querySelectorAll('[data-close]').forEach(x=>x.addEventListener('click',()=>x.closest('.modal').classList.add('hidden')));
 function openAdmin(){if(adminToken){loadAdmin();$('#admin').classList.remove('hidden')}else $('#admin-login').classList.remove('hidden')}

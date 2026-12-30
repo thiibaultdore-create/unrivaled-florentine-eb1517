@@ -10,19 +10,23 @@
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="#top" aria-label="Accueil Boutique de Quazahrr"><span class="brand-name">QUAZAHRR</span><span class="brand-sub">COLLECTION · CARTES POKÉMON</span></a>
+  <a class="brand" href="#top" id="home-logo" aria-label="Accueil Boutique de Quazahrr"><span class="brand-name">QUAZAHRR</span><span class="brand-sub">COLLECTION · CARTES POKÉMON</span></a>
   <a class="ig-top" href="https://www.instagram.com/quazahrr_/" target="_blank" rel="noopener">Instagram ↗</a>
 </header>
 <main id="top">
-  <section class="intro"><p class="eyebrow">LA VITRINE</p><h1>Cartes disponibles</h1><p class="intro-copy">Une sélection de cartes à découvrir.</p></section>
-  <nav class="categories" aria-label="Catégories">
-    <button class="category active" data-category="EX">EX</button>
-    <button class="category" data-category="DP">Diamant & Perle / Platine</button>
-    <button class="category" data-category="AUTRE">Autre</button>
-  </nav>
-  <div class="catalogue-head"><span id="category-title">EX</span><span id="card-count"></span></div>
-  <section id="cards" class="cards" aria-live="polite"></section>
-  <div id="empty" class="empty hidden">Aucune carte visible dans cette catégorie pour le moment.</div>
+  <section class="intro" id="intro"><p class="eyebrow">LA VITRINE</p><h1 id="page-title">La collection</h1><p class="intro-copy" id="page-copy">Explore les cartes disponibles.</p></section>
+  <section id="home-categories" class="home-categories" aria-label="Choisir une catégorie">
+    <button class="category-tile all-tile" data-category="ALL"><span class="tile-symbol">✦</span><span class="tile-title">Toutes les cartes</span><span class="tile-sub">La collection complète</span></button>
+    <button class="category-tile ex-tile" data-category="EX"><span class="tile-symbol">EX</span><span class="tile-title">Bloc ex</span><span class="tile-sub">Les séries EX</span></button>
+    <button class="category-tile dp-tile" data-category="DP"><span class="tile-symbol">◇</span><span class="tile-title">Diamant & Perle / Platine</span><span class="tile-sub">L’ère DP et Platine</span></button>
+    <button class="category-tile other-tile" data-category="AUTRE"><span class="tile-symbol">◈</span><span class="tile-title">Autres blocs</span><span class="tile-sub">Les autres séries</span></button>
+  </section>
+  <section id="catalogue-view" class="catalogue-view hidden">
+    <button type="button" id="back-home" class="back-home">← Retour aux catégories</button>
+    <div class="catalogue-head"><span id="category-title">Toutes les cartes</span><span id="card-count"></span></div>
+    <section id="cards" class="cards" aria-live="polite"></section>
+    <div id="empty" class="empty hidden">Aucune carte visible dans cette catégorie pour le moment.</div>
+  </section>
 </main>
 <footer><span>QUAZAHRR</span><a href="https://www.instagram.com/quazahrr_/" target="_blank" rel="noopener">Me contacter sur Instagram ↗</a></footer>
 
