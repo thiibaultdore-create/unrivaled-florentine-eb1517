@@ -38,7 +38,26 @@ function openDetail(id){
     <div class="detail-viewer" id="detail-viewer"><button type="button" class="viewer-arrow viewer-prev" id="viewer-prev" aria-label="Média précédent">‹</button><div class="viewer-stage" id="viewer-stage"></div><button type="button" class="viewer-arrow viewer-next" id="viewer-next" aria-label="Média suivant">›</button></div>
     <div class="media-thumbnails" id="media-thumbnails"></div>${psa}`;
   const stage=$('#viewer-stage'),thumbs=$('#media-thumbnails');
-  function updateZoom(){const img=stage.querySelector('img');if(img)img.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`}
+  function updateZoom(){
+  const img=stage.querySelector('img');
+  if(!img)return;
+
+  if(zoomScale<=1.02){
+    zoomScale=1;
+    panX=0;
+    panY=0;
+  }else{
+    const area=stage.querySelector('.zoom-area');
+    if(area){
+      const maxX=(area.clientWidth*(zoomScale-1))/2;
+      const maxY=(area.clientHeight*(zoomScale-1))/2;
+      panX=Math.max(-maxX,Math.min(maxX,panX));
+      panY=Math.max(-maxY,Math.min(maxY,panY));
+    }
+  }
+
+  img.style.transform=`translate(${panX}px,${panY}px) scale(${zoomScale})`;
+}
   function showMedia(index){
     if(!media.length){stage.innerHTML='<p class="muted">Aucun média disponible.</p>';return}
     current=(index+media.length)%media.length;zoomScale=1;panX=0;panY=0;
